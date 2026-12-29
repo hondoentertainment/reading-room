@@ -2,6 +2,7 @@
 
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { NotesBody } from "@/components/notes-body";
 import { ShelfFile } from "@/components/shelf-file";
@@ -18,6 +19,7 @@ import {
   addHighlight,
   entryFor,
   removeHighlight,
+  removeReading,
   setNotes,
   setProgress,
   setRating,
@@ -92,6 +94,7 @@ function ReadingArticle({
   state: ShelfState;
   replace: (next: ShelfState) => void;
 }) {
+  const router = useRouter();
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [draft, setDraft] = useState("");
   const [highlightError, setHighlightError] = useState<string | null>(null);
@@ -110,6 +113,14 @@ function ReadingArticle({
     update((current) => addHighlight(current, draft, id).entry);
     setDraft("");
     setHighlightError(null);
+  }
+
+  const added = state.customReadings.some((item) => item.id === reading.id);
+
+  function remove() {
+    if (!window.confirm(`Take “${reading.title}” off the shelf? Its notes and highlights go too.`)) return;
+    router.push("/");
+    commit((current) => removeReading(current, reading.id));
   }
 
   return (
@@ -423,6 +434,18 @@ function ReadingArticle({
               ) : null}
             </div>
           </section>
+
+          {added ? (
+            <section className="mt-10 flex flex-wrap items-center gap-2" aria-label="Manage this reading">
+              <p className="mr-2 text-sm text-muted-foreground">You added this one.</p>
+              <Link href={`/add?edit=${encodeURIComponent(reading.slug)}`} className={buttonVariants({ variant: "outline" })}>
+                Edit details
+              </Link>
+              <Button type="button" variant="outline" onClick={remove}>
+                Remove from the shelf
+              </Button>
+            </section>
+          ) : null}
 
           <div className="mt-10">
             <ShelfFile state={state} ready={ready} onImport={replace} />

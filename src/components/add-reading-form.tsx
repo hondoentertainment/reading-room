@@ -1,30 +1,39 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { QuickSave } from "@/components/quick-save";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useShelf } from "@/hooks/use-shelf";
-import { addReading } from "@/lib/shelf";
-import type { FieldName, NewReadingInput } from "@/lib/types";
+import { fieldsFromLink } from "@/lib/quick-save";
+import { addReading, editReading, readingInput } from "@/lib/shelf";
+import type { FieldName, NewReadingInput, Reading } from "@/lib/types";
 
-const empty: NewReadingInput = {
-  title: "",
-  author: "",
-  url: "",
-  tags: "",
-  year: "",
-  source: "",
-  minutes: "",
-  blurb: "",
-};
-
+/** Reads the address: `?edit=<slug>` opens an added reading, and other fields fill in a new one. */
 export function AddReadingForm() {
+  const params = useSearchParams();
+  const shelf = useShelf();
+  const slug = params.get("edit");
+  if (!slug) return <ReadingForm key={params.toString()} initial={fieldsFromLink(params)} />;
+  if (!shelf.ready) return null;
+  const reading = shelf.state.customReadings.find((item) => item.slug === slug);
+  if (!reading) {
+    return (
+      <p className="mx-auto w-full max-w-2xl px-4 py-12 font-serif text-lg sm:px-6">
+        That reading isn’t among the ones added on this device, so it can’t be edited here.
+      </p>
+    );
+  }
+  return <ReadingForm key={reading.id} initial={readingInput(reading)} editing={reading} />;
+}
+
+function ReadingForm({ initial, editing }: { initial: NewReadingInput; editing?: Reading }) {
   const router = useRouter();
   const shelf = useShelf();
-  const [values, setValues] = useState<NewReadingInput>(empty);
+  const [values, setValues] = useState<NewReadingInput>(initial);
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
 
   function setField(field: keyof NewReadingInput, value: string) {
@@ -34,7 +43,9 @@ export function AddReadingForm() {
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!shelf.ready) return;
-    const result = addReading(shelf.state, values, crypto.randomUUID());
+    const result = editing
+      ? editReading(shelf.state, editing.id, values)
+      : addReading(shelf.state, values, crypto.randomUUID());
     if (!result.ok) {
       setErrors({ [result.field]: result.error });
       return;
@@ -46,7 +57,9 @@ export function AddReadingForm() {
 
   return (
     <form onSubmit={onSubmit} className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-12" noValidate>
-      <h1 className="font-display text-4xl tracking-tight sm:text-5xl">Add a reading</h1>
+      <h1 className="font-display text-4xl tracking-tight sm:text-5xl">
+        {editing ? "Edit this reading" : "Add a reading"}
+      </h1>
       <p className="mt-4 font-serif text-lg leading-8 text-muted-foreground">
         A title, an author, and a link. Tags if you want them. Write any context yourself — the
         original stays where it was published.
@@ -146,10 +159,11 @@ export function AddReadingForm() {
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <Button type="submit" className="h-11 px-5" disabled={!shelf.ready}>
-          Put it on the shelf
+          {editing ? "Save changes" : "Put it on the shelf"}
         </Button>
         {!shelf.ready ? <p className="text-sm text-muted-foreground">Opening the shelf…</p> : null}
       </div>
+      {editing ? null : <QuickSave />}
     </form>
   );
 }
