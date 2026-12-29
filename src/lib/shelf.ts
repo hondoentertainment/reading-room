@@ -268,6 +268,41 @@ export function addReading(
   };
 }
 
+/** Saves changes to a reading the person added. Its address, notes and place on the shelf stay the same. */
+export function editReading(state: ShelfState, id: string, input: NewReadingInput): ReturnType<typeof addReading> {
+  const index = state.customReadings.findIndex((reading) => reading.id === id);
+  const current = state.customReadings[index];
+  if (!current) return { ok: false, field: "title", error: "That reading is no longer on the shelf." };
+  const others = state.customReadings.filter((reading) => reading.id !== id);
+  const result = addReading({ ...state, customReadings: others }, input, id);
+  if (!result.ok) return result;
+  const edited = result.state.customReadings[others.length];
+  if (!edited) return result;
+  const customReadings = [...state.customReadings];
+  customReadings[index] = { ...edited, slug: current.slug, note: current.note };
+  return { ok: true, slug: current.slug, state: { ...state, customReadings } };
+}
+
+/** Takes an added reading off the shelf, along with its notes and highlights. */
+export function removeReading(state: ShelfState, id: string): ShelfState {
+  const entries = { ...state.entries };
+  delete entries[id];
+  return { ...state, entries, customReadings: state.customReadings.filter((reading) => reading.id !== id) };
+}
+
+export function readingInput(reading: Reading): NewReadingInput {
+  return {
+    title: reading.title,
+    author: reading.author,
+    url: reading.url,
+    tags: reading.tags.join(", "),
+    year: reading.year ? String(reading.year) : "",
+    source: reading.source,
+    minutes: reading.minutes ? String(reading.minutes) : "",
+    blurb: reading.blurb,
+  };
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -308,10 +343,9 @@ function readCustom(value: unknown, takenSlugs: Set<string>): Reading | null {
   if (typeof value.title !== "string" || typeof value.author !== "string") return null;
   if (typeof value.url !== "string" || typeof value.blurb !== "string") return null;
   if (!value.id || value.id.length > 80 || value.slug.length > 80) return null;
-  if (takenSlugs.has(value.slug)) return null;
-  if (seededReadings.some((reading) => reading.id === value.id || reading.slug === value.slug)) {
-    return null;
-  }
+  if (seededReadings.some((reading) => reading.id === value.id)) return null;
+  // The app may gain an essay with the same address later. Move the added one rather than refuse the whole shelf.
+  const slug = uniqueSlug(value.slug, takenSlugs);
   try {
     const url = new URL(value.url);
     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
@@ -327,7 +361,7 @@ function readCustom(value: unknown, takenSlugs: Set<string>): Reading | null {
   const minutes = typeof value.minutes === "number" ? value.minutes : null;
   const reading: Reading = {
     id: value.id,
-    slug: value.slug,
+    slug,
     title: value.title.trim(),
     author: value.author.trim(),
     year,

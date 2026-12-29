@@ -19,11 +19,21 @@ npm run lint
 npm run build
 ```
 
+`npm run test:e2e` runs browser tests against the built site. Run `npx playwright install chromium` once first, or set `CHROMIUM_PATH`.
+
+## Adding readings
+
+**Add** takes a title, author and link. The same page has a bookmark, under **Save from any page**, that opens the form with what an essay's page says about itself. Links work too: `/add?url=…&title=…&author=…`. Nothing is saved until you send the form.
+
+Readings you added can be edited or removed from their own page. Seeded essays are changed in the code.
+
 ## What stays where
 
 Seeded essays (title, author, link, tags, and a short context blurb) live in `src/lib/readings.ts`. Anything Kyle adds, plus notes, highlights, a progress slider, a rating, and status (`to-read`, `reading`, `done`), is saved in `localStorage` under `krr.shelf.v1`.
 
 On the shelf, open **Shelf file** to export or import that JSON. Import replaces the on-device shelf. Seeded essays remain part of the app.
+
+If a saved shelf ever can't be read, a copy goes to `krr.shelf.unreadable` before anything new is saved.
 
 Appearance (light or dark) is stored separately under `krr-theme`.
 
