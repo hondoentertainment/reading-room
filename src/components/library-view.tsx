@@ -505,6 +505,9 @@ export function LibraryView() {
             <span>≈{hoursLeft}</span>
           </p>
           <p className="lq">{ledgerQuestion}</p>
+          <p className="lsub">
+            <Link href="/commonplace">Open your commonplace book →</Link>
+          </p>
         </aside>
       </div>
 

@@ -27,6 +27,10 @@ npm run build
 
 Readings you added can be edited or removed from their own page. Seeded essays are changed in the code.
 
+## Commonplace book
+
+**Kept lines** gathers every highlight and note in one searchable page, and saves them as one Markdown file. Up to five lines a day come back to be read again. A line you know returns after 3, 7, 21, 60 and then 180 days. One you want again returns tomorrow. The dates are saved with each highlight, and older shelf files still open.
+
 ## What stays where
 
 Seeded essays (title, author, link, tags, and a short context blurb) live in `src/lib/readings.ts`. Anything Kyle adds, plus notes, highlights, a progress slider, a rating, and status (`to-read`, `reading`, `done`), is saved in `localStorage` under `krr.shelf.v1`.

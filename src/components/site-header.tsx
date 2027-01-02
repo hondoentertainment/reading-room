@@ -15,6 +15,9 @@ export function SiteHeader() {
           Kyle&apos;s <em className="font-normal text-[#8C3B2E]">Reading Room</em>
         </Link>
         <nav className="flex items-center gap-2" aria-label="Primary">
+          <Link href="/commonplace" className="px-2 py-1 text-sm text-[#5E5248]">
+            Kept lines
+          </Link>
           <Link href="/add" className="px-2 py-1 text-sm text-[#5E5248]">
             Add
           </Link>

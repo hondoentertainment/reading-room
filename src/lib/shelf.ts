@@ -127,13 +127,14 @@ export function addHighlight(
   entry: UserEntry,
   text: string,
   id: string,
+  added?: string,
 ): { entry: UserEntry; error?: string } {
   const trimmed = text.trim();
   if (!trimmed) return { entry, error: "Write a line first." };
   if (trimmed.length > HIGHLIGHT_MAX) {
     return { entry, error: `Keep a highlight to ${HIGHLIGHT_MAX} characters.` };
   }
-  const highlight: Highlight = { id, text: trimmed };
+  const highlight: Highlight = added ? { id, text: trimmed, added } : { id, text: trimmed };
   return { entry: { ...entry, highlights: [...entry.highlights, highlight] } };
 }
 
@@ -311,11 +312,21 @@ function isStatus(value: unknown): value is ReadingStatus {
   return typeof value === "string" && (READING_STATUSES as readonly string[]).includes(value);
 }
 
+function isDay(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
 function readHighlight(value: unknown): Highlight | null {
   if (!isRecord(value) || typeof value.id !== "string" || typeof value.text !== "string") return null;
   const text = value.text.trim().slice(0, HIGHLIGHT_MAX);
   if (!text || value.id.length > 80) return null;
-  return { id: value.id, text };
+  const highlight: Highlight = { id: value.id, text };
+  if (isDay(value.added)) highlight.added = value.added;
+  const { review } = value;
+  if (isRecord(review) && isDay(review.due) && typeof review.step === "number" && Number.isInteger(review.step) && review.step >= 0) {
+    highlight.review = { step: Math.min(review.step, 20), due: review.due };
+  }
+  return highlight;
 }
 
 function readEntry(value: unknown): UserEntry | null {

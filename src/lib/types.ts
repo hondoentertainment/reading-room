@@ -51,6 +51,10 @@ export type Reading = {
 export type Highlight = {
   id: string;
   text: string;
+  /** The day it was kept, as YYYY-MM-DD. Older highlights have none. */
+  added?: string;
+  /** When the line comes back, and how far up the review ladder it is. */
+  review?: { step: number; due: string };
 };
 
 export type UserEntry = {
