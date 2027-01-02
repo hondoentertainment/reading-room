@@ -12,6 +12,7 @@ import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { useShelf } from "@/hooks/use-shelf";
 import { STATUS_LABEL, findSeeded, metaLine } from "@/lib/readings";
+import { localDay } from "@/lib/commonplace";
 import { catalog } from "@/lib/shelf";
 import { isPaywalled } from "@/lib/shelf-view";
 import {
@@ -110,7 +111,7 @@ function ReadingArticle({
       return;
     }
     const id = crypto.randomUUID();
-    update((current) => addHighlight(current, draft, id).entry);
+    update((current) => addHighlight(current, draft, id, localDay(new Date())).entry);
     setDraft("");
     setHighlightError(null);
   }
